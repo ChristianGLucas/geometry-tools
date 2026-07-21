@@ -1,0 +1,180 @@
+// This file defines the data contracts (messages) for your Axiom package.
+// Every node's --input and --output refers to a message defined here.
+//
+// Run `axiom create message <Name>` to scaffold a new message below.
+// Run `axiom generate` to compile these definitions into language bindings in gen/.
+//
+// DOCUMENTATION
+//   Comments written directly above a message or field declaration are extracted
+//   automatically at publish time and shown in the Axiom registry as documentation.
+//   Write your descriptions there — no separate doc files needed.
+//
+//   Leading comment  (no blank line before the declaration) → registry description ✓
+//   Detached comment (blank line before the declaration)    → ignored by registry  ✗
+//
+// This file is yours to edit. Axiom only appends new message blocks — it never
+// overwrites or removes content you have written.
+
+syntax = "proto3";
+
+package christiangeorgelucas.geometry_tools;
+
+option java_package = "gen";
+option java_outer_classname = "Messages";
+
+// A structured, deterministic failure. Every result message in this package
+// carries one; it is unset (empty code) on success. Nodes never throw or
+// crash on bad input — they return this instead.
+message GeometryError {
+  // Stable machine-readable code: INVALID_WKT / INVALID_GEOJSON (text does
+  // not parse as that format), EMPTY_INPUT (neither wkt nor geojson set),
+  // INPUT_TOO_LARGE (raw text exceeds the byte cap, checked BEFORE parsing),
+  // TOO_MANY_VERTICES (parsed geometry exceeds the vertex cap), NON_FINITE_COORD
+  // (a coordinate is NaN/Infinity), UNSUPPORTED_GEOMETRY_TYPE (wrong geometry
+  // kind for this operation, e.g. Length on a bare Point), EMPTY_GEOMETRY (no
+  // computable result, e.g. centroid of an empty collection), INVALID_ARGUMENT
+  // (a scalar field out of range, e.g. a negative tolerance).
+  string code = 1;
+  // Human-readable detail for logs/debugging.
+  string message = 2;
+}
+
+// The canonical planar (abstract Cartesian x/y — NOT Earth latitude/
+// longitude; see christiangeorgelucas/geo-tools for geodesic WGS-84 work)
+// geometry envelope every node in this package consumes and/or emits, backed
+// by the JTS Topology Suite (org.locationtech.jts) Geometry model. Set
+// exactly one of `wkt` (Well-Known Text) or `geojson` (a GeoJSON Geometry
+// object, RFC 7946 *shape* only — coordinates are plain [x, y], not
+// [lon, lat]) on input; if both are set, `wkt` wins. Every producing node
+// emits BOTH `wkt` and `geojson` (re-derived from the same parsed geometry,
+// so either can be piped straight into the next node) and a default-instance
+// `error` on success. On failure `error` is populated and `wkt`/`geojson` are
+// left empty.
+message Geometry {
+  string wkt = 1;
+  string geojson = 2;
+  GeometryError error = 3;
+}
+
+// A pair of geometries for a binary operation (relate, set ops, distance).
+message TwoGeometries {
+  Geometry a = 1;
+  Geometry b = 2;
+}
+
+// A polygon's (or multipolygon's) enclosed area in the input's own planar
+// coordinate units, squared. Signed by ring winding for a single polygon
+// (JTS convention); use a consistent winding if sign matters to you.
+message AreaResult {
+  double area = 1;
+  GeometryError error = 2;
+}
+
+// The total length of a geometry's boundary/perimeter (Polygon), the length
+// of a line (LineString), or 0 for a Point, in the input's own planar units.
+message LengthResult {
+  double length = 1;
+  GeometryError error = 2;
+}
+
+// The axis-aligned bounding box (envelope) of a geometry.
+message BoundingBoxResult {
+  double min_x = 1;
+  double min_y = 2;
+  double max_x = 3;
+  double max_y = 4;
+  // The same box re-expressed as a Polygon geometry, so it can be piped
+  // directly into another node (e.g. Intersection, Contains).
+  Geometry envelope = 5;
+  GeometryError error = 6;
+}
+
+// A polygon (or multipolygon) plus a single point to test for containment.
+message PointInPolygonInput {
+  Geometry polygon = 1;
+  double x = 2;
+  double y = 3;
+  // Whether a point exactly ON the polygon's boundary counts as "inside".
+  // Default false (strict interior only), matching the common point-in-
+  // polygon convention.
+  bool boundary_is_inside = 4;
+}
+
+message PointInPolygonResult {
+  bool inside = 1;
+  GeometryError error = 2;
+}
+
+// Every standard two-geometry spatial-relationship (DE-9IM) predicate,
+// computed in a single pass so callers needing more than one predicate don't
+// pay for repeated relate() calls.
+message RelateResult {
+  bool intersects = 1;
+  bool contains = 2;
+  bool within = 3;
+  bool disjoint = 4;
+  bool touches = 5;
+  bool overlaps = 6;
+  bool crosses = 7;
+  // Whether the two geometries are topologically equal (same point set),
+  // not merely coordinate-for-coordinate identical.
+  bool topologically_equal = 8;
+  // The raw DE-9IM intersection-matrix string (e.g. "212101212") for callers
+  // who want to evaluate their own custom pattern.
+  string de9im = 9;
+  GeometryError error = 10;
+}
+
+// A geometry to buffer by a fixed distance (negative shrinks a polygon).
+message BufferInput {
+  Geometry geometry = 1;
+  double distance = 2;
+  // Segments used to approximate a quarter-circle at a round join. 0 means
+  // "use the library default" (8).
+  int32 quadrant_segments = 3;
+}
+
+// A geometry to simplify with the Ramer-Douglas-Peucker algorithm.
+message SimplifyInput {
+  Geometry geometry = 1;
+  // Distance tolerance in the geometry's own planar units; larger drops more
+  // vertices. Must be >= 0.
+  double tolerance = 2;
+}
+
+// The minimum Euclidean distance between two geometries (0 if they touch or
+// overlap), in the input's own planar units.
+message DistanceResult {
+  double distance = 1;
+  GeometryError error = 2;
+}
+
+// A geometry plus a query point to find the nearest point ON the geometry to.
+message NearestPointInput {
+  Geometry geometry = 1;
+  double x = 2;
+  double y = 3;
+}
+
+message NearestPointResult {
+  // The nearest point on `geometry` to the query point, as a Point geometry.
+  Geometry point = 1;
+  // The distance from the query point to that nearest point.
+  double distance = 2;
+  GeometryError error = 3;
+}
+
+// Whether a geometry is topologically valid (no self-intersections, no
+// self-touching rings, correctly-ordered/nested holes, etc.) per the OGC
+// Simple Features model, plus WHY not.
+message ValidityResult {
+  bool valid = 1;
+  // Empty when valid; otherwise a human-readable description of the first
+  // topology violation found (e.g. "Self-intersection").
+  string reason = 2;
+  // The location of that violation, when the validator can report one.
+  double invalid_x = 3;
+  double invalid_y = 4;
+  bool has_location = 5;
+  GeometryError error = 6;
+}

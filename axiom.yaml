@@ -1,0 +1,101 @@
+name: christiangeorgelucas/geometry-tools
+version: 0.1.0
+language: java
+description: >-
+  Composable Axiom planar (abstract Cartesian x/y — NOT Earth latitude/
+  longitude) computational-geometry nodes over a single Geometry (WKT/
+  GeoJSON) envelope — area, length/perimeter, centroid, axis-aligned
+  bounding box, convex hull, point-in-polygon, the full DE-9IM spatial-
+  relationship predicate set (intersects/contains/within/disjoint/touches/
+  overlaps/crosses/equals), intersection, union, difference, symmetric
+  difference, buffer, Douglas-Peucker simplify, minimum distance, nearest
+  point, and validity checking with a reason — wrapping the JTS Topology
+  Suite (org.locationtech.jts), the original pure-Java computational-
+  geometry engine that GEOS itself was ported from. Every node is
+  stateless, deterministic, and offline; caller-supplied vertex-count and
+  input-size caps reject pathological input instead of hanging or OOMing.
+  Distinct from christiangeorgelucas/geo-tools (geodesic WGS-84 work on
+  Earth's surface) and christiangeorgelucas/mesh-tools (3D meshes) — this
+  package is 2D planar geometry only.
+license: MIT
+author: Christian George Lucas
+tags:
+    - geometry
+    - computational-geometry
+    - planar
+    - polygon
+    - wkt
+    - geojson
+    - jts
+    - topology
+    - convex-hull
+    - buffer
+nodes:
+    - name: Area
+      input: Geometry
+      output: AreaResult
+      description: Compute the enclosed area of a Polygon or MultiPolygon (0 for a Point/LineString), in the input's own planar coordinate units squared. E.g. a unit square POLYGON((0 0,1 0,1 1,0 1,0 0)) -> area 1.0.
+    - name: Length
+      input: Geometry
+      output: LengthResult
+      description: Compute the total length of a LineString/MultiLineString, the perimeter of a Polygon's rings, or 0 for a Point, in the input's own planar units. E.g. LINESTRING(0 0, 3 4) -> length 5.0.
+    - name: Centroid
+      input: Geometry
+      output: Geometry
+      description: Compute the geometric centroid (center of mass of the geometry's point set) as a Point geometry. EMPTY_GEOMETRY is returned for an empty input geometry.
+    - name: BoundingBox
+      input: Geometry
+      output: BoundingBoxResult
+      description: Compute the axis-aligned bounding box (envelope) of a geometry — min/max x and y, plus the same box re-expressed as a Polygon geometry for direct chaining into another node.
+    - name: ConvexHull
+      input: Geometry
+      output: Geometry
+      description: Compute the convex hull of a geometry's point set (works on a Point, MultiPoint, LineString, Polygon, or GeometryCollection), returned as a Polygon (or LineString/Point for degenerate inputs of 2 or 1 distinct points).
+    - name: PointInPolygon
+      input: PointInPolygonInput
+      output: PointInPolygonResult
+      description: Test whether a single (x, y) point lies inside a Polygon or MultiPolygon. `boundary_is_inside` (default false) decides whether a point exactly on the boundary counts as inside.
+    - name: Relate
+      input: TwoGeometries
+      output: RelateResult
+      description: Test the full DE-9IM spatial relationship between two geometries in one call — intersects, contains, within, disjoint, touches, overlaps, crosses, topologically_equal — plus the raw DE-9IM intersection-matrix string for custom pattern checks.
+    - name: Intersection
+      input: TwoGeometries
+      output: Geometry
+      description: Compute the set-theoretic intersection (the region common to both) of two geometries. Disjoint inputs yield an empty geometry, not an error.
+    - name: Union
+      input: TwoGeometries
+      output: Geometry
+      description: Compute the set-theoretic union (the region covered by either) of two geometries.
+    - name: Difference
+      input: TwoGeometries
+      output: Geometry
+      description: Compute the set-theoretic difference (a MINUS b, the part of `a` not in `b`) of two geometries. Order matters — Difference(a, b) generally differs from Difference(b, a).
+    - name: SymDifference
+      input: TwoGeometries
+      output: Geometry
+      description: Compute the symmetric difference (the region covered by exactly one of the two geometries, i.e. (a union b) minus (a intersection b)).
+    - name: Buffer
+      input: BufferInput
+      output: Geometry
+      description: Buffer a geometry by a fixed distance — grows a positive distance outward (a Point becomes an approximated circle), shrinks a Polygon inward for a negative distance (which can produce an empty geometry). `quadrant_segments` controls round-join smoothness (0 = library default of 8).
+    - name: Simplify
+      input: SimplifyInput
+      output: Geometry
+      description: Simplify a LineString, Polygon, or their Multi-variants with the Ramer-Douglas-Peucker algorithm at a caller-supplied distance tolerance (>= 0). NOTE — this simplifier does not guarantee output topology validity (rings can self-intersect at aggressive tolerances); this matches the standard Douglas-Peucker algorithm's documented behavior.
+    - name: Distance
+      input: TwoGeometries
+      output: DistanceResult
+      description: Compute the minimum Euclidean distance between two geometries (0 if they touch, overlap, or one contains the other), in the input's own planar units.
+    - name: NearestPoint
+      input: NearestPointInput
+      output: NearestPointResult
+      description: Find the point ON a geometry nearest to a caller-supplied (x, y) query point, plus the distance to it. For a geometry the query point is already inside/on, the nearest point is the query point itself and distance is 0.
+    - name: Validate
+      input: Geometry
+      output: ValidityResult
+      description: Check whether a geometry is topologically valid per the OGC Simple Features model (no self-intersections, correctly nested/ordered holes, closed rings, etc.) and report why it is not, including the offending coordinate's location where the validator can determine one.
+build:
+    maven_deps:
+        - org.locationtech.jts:jts-core:1.20.0
+        - org.locationtech.jts.io:jts-io-common:1.20.0

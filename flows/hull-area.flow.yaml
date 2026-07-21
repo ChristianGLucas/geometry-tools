@@ -1,0 +1,16 @@
+name: geometry-hull-area
+description: Wrap a set of points in their convex hull, then measure the hull's area — proves geometry-tools nodes compose by passing the Geometry (WKT) envelope straight through.
+
+nodes:
+  - alias: hull
+    package: christiangeorgelucas/geometry-tools@0.1.0
+    node: ConvexHull
+  - alias: area
+    package: christiangeorgelucas/geometry-tools@0.1.0
+    node: Area
+
+edges:
+  - from: hull
+    to: area
+    adapter:
+      "wkt": wkt
