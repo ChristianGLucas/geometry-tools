@@ -28,12 +28,11 @@ option java_outer_classname = "Messages";
 message GeometryError {
   // Stable machine-readable code: INVALID_WKT / INVALID_GEOJSON (text does
   // not parse as that format), EMPTY_INPUT (neither wkt nor geojson set),
-  // INPUT_TOO_LARGE (raw text exceeds the byte cap, checked BEFORE parsing),
-  // TOO_MANY_VERTICES (parsed geometry exceeds the vertex cap), NON_FINITE_COORD
-  // (a coordinate is NaN/Infinity), UNSUPPORTED_GEOMETRY_TYPE (wrong geometry
-  // kind for this operation, e.g. Length on a bare Point), EMPTY_GEOMETRY (no
-  // computable result, e.g. centroid of an empty collection), INVALID_ARGUMENT
-  // (a scalar field out of range, e.g. a negative tolerance).
+  // NON_FINITE_COORD (a coordinate is NaN/Infinity), UNSUPPORTED_GEOMETRY_TYPE
+  // (wrong geometry kind for this operation, e.g. Length on a bare Point),
+  // EMPTY_GEOMETRY (no computable result, e.g. centroid of an empty
+  // collection), INVALID_ARGUMENT (a scalar field out of range, e.g. a
+  // negative tolerance).
   string code = 1;
   // Human-readable detail for logs/debugging.
   string message = 2;

@@ -1,5 +1,5 @@
 name: christiangeorgelucas/geometry-tools
-version: 0.1.0
+version: 0.1.1
 language: java
 description: >-
   Composable Axiom planar (abstract Cartesian x/y — NOT Earth latitude/
@@ -12,8 +12,8 @@ description: >-
   point, and validity checking with a reason — wrapping the JTS Topology
   Suite (org.locationtech.jts), the original pure-Java computational-
   geometry engine that GEOS itself was ported from. Every node is
-  stateless, deterministic, and offline; caller-supplied vertex-count and
-  input-size caps reject pathological input instead of hanging or OOMing.
+  stateless, deterministic, and offline; malformed input always yields a
+  structured error, never a crash.
   Distinct from christiangeorgelucas/geo-tools (geodesic WGS-84 work on
   Earth's surface) and christiangeorgelucas/mesh-tools (3D meshes) — this
   package is 2D planar geometry only.

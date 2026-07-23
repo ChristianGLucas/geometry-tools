@@ -41,14 +41,11 @@ output), so nodes chain directly.
 | `NearestPoint` | the point on a geometry nearest to a query point |
 | `Validate` | topological validity check (OGC Simple Features), with a reason and location when invalid |
 
-## Input safety
+## Malformed input
 
-Every node decodes its `Geometry` input through one shared helper that bounds
-both the raw WKT/GeoJSON text length and the parsed vertex count before doing
-any real work, so a pathological payload (e.g. a "10-million-vertex polygon")
-is rejected with a structured error instead of hanging or exhausting memory.
-Malformed WKT/GeoJSON — including adversarially deep nesting — is always
-caught and returned as a structured `GeometryError`, never a crash.
+Every node decodes its `Geometry` input through one shared helper. Malformed
+WKT/GeoJSON — including adversarially deep nesting — is always caught and
+returned as a structured `GeometryError`, never a crash.
 
 ## License
 

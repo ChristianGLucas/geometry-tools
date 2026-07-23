@@ -14,28 +14,16 @@ import org.locationtech.jts.io.geojson.GeoJsonWriter;
 
 /**
  * Shared boilerplate for every node in this package: decode a {@link Geometry}
- * envelope (WKT or GeoJSON) into a JTS {@link org.locationtech.jts.geom.Geometry},
- * bounding both the raw input size and the parsed vertex count so a caller
- * cannot drive a node into an OOM or a multi-minute parse with a pathological
- * payload; re-encode a JTS geometry back into the envelope's both
- * representations; and build structured {@link GeometryError}s.
+ * envelope (WKT or GeoJSON) into a JTS {@link org.locationtech.jts.geom.Geometry};
+ * re-encode a JTS geometry back into the envelope's both representations;
+ * and build structured {@link GeometryError}s.
  *
- * <p>Input-safety design: the byte-length cap is checked on the RAW wkt/geojson
- * string BEFORE any parsing happens (so a 10-million-vertex payload is rejected
- * on its text size, never allocated into coordinates), and the vertex-count cap
- * is re-checked on the PARSED geometry as a second, independent bound (a
- * pathological input could in principle encode many vertices compactly). Both
- * WKT and GeoJSON parsing failures — including a JVM StackOverflowError from
- * adversarially deep nesting — are caught and converted into a structured
- * error instead of crashing the node.
+ * <p>Malformed-input handling: both WKT and GeoJSON parsing failures —
+ * including a JVM StackOverflowError from adversarially deep nesting — are
+ * caught and converted into a structured error instead of crashing the node.
  */
 final class GeometryUtil {
     private GeometryUtil() {}
-
-    /** A caller-supplied wkt/geojson string may not exceed this many characters. */
-    static final int MAX_INPUT_CHARS = 5_000_000;
-    /** A parsed geometry may not have more than this many vertices. */
-    static final int MAX_VERTICES = 200_000;
 
     private static final GeometryFactory FACTORY = new GeometryFactory(new PrecisionModel(), 0);
 
@@ -68,9 +56,6 @@ final class GeometryUtil {
 
         org.locationtech.jts.geom.Geometry parsed;
         if (hasWkt) {
-            if (wkt.length() > MAX_INPUT_CHARS) {
-                throw err("INPUT_TOO_LARGE", "wkt is " + wkt.length() + " chars, exceeds cap of " + MAX_INPUT_CHARS);
-            }
             try {
                 parsed = new WKTReader(FACTORY).read(wkt);
             } catch (ParseException e) {
@@ -81,9 +66,6 @@ final class GeometryUtil {
                 throw err("INVALID_WKT", String.valueOf(e.getMessage()));
             }
         } else {
-            if (geojson.length() > MAX_INPUT_CHARS) {
-                throw err("INPUT_TOO_LARGE", "geojson is " + geojson.length() + " chars, exceeds cap of " + MAX_INPUT_CHARS);
-            }
             try {
                 parsed = new GeoJsonReader(FACTORY).read(geojson);
             } catch (ParseException e) {
@@ -100,10 +82,6 @@ final class GeometryUtil {
 
         if (parsed == null) {
             throw err(hasWkt ? "INVALID_WKT" : "INVALID_GEOJSON", "parser returned no geometry");
-        }
-        int n = parsed.getNumPoints();
-        if (n > MAX_VERTICES) {
-            throw err("TOO_MANY_VERTICES", "geometry has " + n + " vertices, exceeds cap of " + MAX_VERTICES);
         }
         for (Coordinate c : parsed.getCoordinates()) {
             if (!Double.isFinite(c.x) || !Double.isFinite(c.y)) {

@@ -62,28 +62,4 @@ public class AreaTest {
         assertEquals("INVALID_GEOJSON", r.getError().getCode());
     }
 
-    @Test
-    public void tooManyVertices_returnsStructuredError_notCrash() {
-        StringBuilder sb = new StringBuilder("LINESTRING(0 0");
-        int n = 200_001; // one over the MAX_VERTICES cap
-        for (int i = 1; i < n; i++) {
-            sb.append(",").append(i).append(" 0");
-        }
-        sb.append(")");
-        AxiomContext ax = TestSupport.newContext();
-        AreaResult r = Area.area(ax, wkt(sb.toString()));
-        assertEquals("TOO_MANY_VERTICES", r.getError().getCode());
-    }
-
-    @Test
-    public void inputTooLarge_rejectedBeforeParsing_notCrash() {
-        // A raw string over the byte cap must be rejected before any parse
-        // attempt is even made — this is the "10M-vertex polygon must be
-        // rejected, not OOM/hang" input-safety requirement.
-        char[] filler = new char[GeometryUtil.MAX_INPUT_CHARS + 1];
-        java.util.Arrays.fill(filler, 'A');
-        AxiomContext ax = TestSupport.newContext();
-        AreaResult r = Area.area(ax, wkt(new String(filler)));
-        assertEquals("INPUT_TOO_LARGE", r.getError().getCode());
-    }
 }
